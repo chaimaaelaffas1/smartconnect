@@ -1,0 +1,25 @@
+# Secrets et configuration locale
+.env
+*.env.local
+
+# Python
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+dist/
+
+# Données et modèles locaux volumineux
+backend/data/
+backend/models_store/*.joblib
+
+# Éditeur / système
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
