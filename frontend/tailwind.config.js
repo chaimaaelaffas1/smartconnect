@@ -1,0 +1,25 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  // Tailwind ne génère que les classes trouvées dans ces fichiers.
+  content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  theme: {
+    extend: {
+      colors: {
+        // Couleur d'accent du projet (nuance de orange, sans reprendre la charte d'un opérateur)
+        brand: {
+          50: "#fff7ed",
+          100: "#ffedd5",
+          200: "#fed7aa",
+          300: "#fdba74",
+          400: "#fb923c",
+          500: "#f97316",
+          600: "#ea580c",
+          700: "#c2410c",
+          800: "#9a3412",
+          900: "#7c2d12",
+        },
+      },
+    },
+  },
+  plugins: [],
+};

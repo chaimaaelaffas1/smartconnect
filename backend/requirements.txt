@@ -1,0 +1,24 @@
+# --- Framework web ---
+fastapi
+uvicorn[standard]
+python-multipart
+
+# --- Base de données ---
+sqlalchemy
+alembic
+psycopg2-binary
+
+# --- Validation et configuration ---
+pydantic[email]
+pydantic-settings
+python-dotenv
+
+# --- Sécurité ---
+PyJWT
+bcrypt
+
+# --- Tests ---
+pytest
+pytest-cov
+httpx
+
