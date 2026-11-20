@@ -1,52 +1,46 @@
-"""
-Point d'entrée de l'API SmartConnect.
-"""
+"""Point d'entrée de l'API SmartConnect."""
 
-import os
-
-from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-# Charge les variables du fichier backend/.env dans l'environnement du processus.
-# load_dotenv() remonte les dossiers à partir de ce fichier jusqu'à trouver ".env".
-load_dotenv()
+from app.core.config import settings
+from app.core.exceptions import AppError
+from app.routers.api import api_router
 
-# Création de l'application. Ces informations apparaissent dans la doc Swagger (/docs).
 app = FastAPI(
-    title="SmartConnect API",
-    description="API de gestion et d'assistance client pour les télécommunications.",
-    version="0.1.0",
+    title=settings.app_name,
+    description=(
+        "API de gestion et d'assistance client pour les télécommunications.\n\n"
+        "**Données de consommation et de factures : SIMULÉES.**"
+    ),
+    version=settings.app_version,
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
 )
 
-# --- CORS ---
-# Le navigateur bloque par défaut les appels d'un site (localhost:5173)
-# vers un autre (localhost:8000). On autorise explicitement le front-end.
-
-
-origins = [
-    origin.strip()
-    for origin in os.getenv(
-        "CORS_ORIGINS",
-        "http://localhost:5173"
-    ).split(",")
-    if origin.strip()
-]
-
+# --- CORS : autorise le front-end ---
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins,
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 
+# --- Conversion des exceptions métier en réponses HTTP {"detail": "..."} ---
+@app.exception_handler(AppError)
+async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
+# --- Routes ---
+app.include_router(api_router)
+
 
 @app.get("/health", tags=["Système"])
 def health_check() -> dict:
     """Route de vérification : répond si l'API est en vie."""
-    return {"status": "ok", "service": "SmartConnect API"}
+    return {"status": "ok", "service": settings.app_name}
