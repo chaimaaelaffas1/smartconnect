@@ -1,6 +1,10 @@
+// frontend/src/App.tsx — table des routes
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppLayout } from "./components/layout/AppLayout";
+import { AdminPlansPage } from "./pages/admin/AdminPlansPage";
+import { AdminStatsPage } from "./pages/admin/AdminStatsPage";
+import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { ChatPage } from "./pages/ChatPage";
 import { InvoicesPage } from "./pages/client/InvoicesPage";
 import { PlansPage } from "./pages/client/PlansPage";
@@ -30,17 +34,24 @@ export default function App() {
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />
 
-          {/* Tickets : visibles par tous les rôles (le back-end filtre selon le rôle) */}
+          {/* Tickets : tous les rôles (le back-end filtre selon le rôle) */}
           <Route path="tickets" element={<TicketsPage />} />
           <Route path="tickets/:id" element={<TicketDetailPage />} />
 
-          {/* Réservé aux clients */}
+          {/* Espace client */}
           <Route element={<RoleRoute allowedRoles={["client"]} />}>
             <Route path="tickets/new" element={<TicketNewPage />} />
             <Route path="plans" element={<PlansPage />} />
             <Route path="usage" element={<UsagePage />} />
             <Route path="invoices" element={<InvoicesPage />} />
             <Route path="chat" element={<ChatPage />} />
+          </Route>
+
+          {/* Espace administrateur */}
+          <Route element={<RoleRoute allowedRoles={["admin"]} />}>
+            <Route path="admin/users" element={<AdminUsersPage />} />
+            <Route path="admin/plans" element={<AdminPlansPage />} />
+            <Route path="admin/stats" element={<AdminStatsPage />} />
           </Route>
         </Route>
       </Route>

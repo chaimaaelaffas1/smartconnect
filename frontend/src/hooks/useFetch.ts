@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import type { DependencyList } from "react";
 
@@ -10,45 +11,69 @@ export interface FetchState<T> {
   reload: () => void;
 }
 
-/**
- * Appelle `fetcher` au premier affichage, puis chaque fois qu'une valeur de `deps` change
- * (ou quand `reload()` est appelé).
- *
- * Exemple :
- *   const { data, loading, error, reload } = useFetch(() => listTickets({ page }), [page]);
- */
-export function useFetch<T>(fetcher: () => Promise<T>, deps: DependencyList): FetchState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface RequestState<T> {
+  data: T | null;
+  error: string | null;
+  requestId: number;
+}
+
+export function useFetch<T>(
+  fetcher: () => Promise<T>,
+  deps: DependencyList,
+): FetchState<T> {
+  const [state, setState] = useState<RequestState<T>>({
+    data: null,
+    error: null,
+    requestId: 0,
+  });
+
   const [reloadCounter, setReloadCounter] = useState(0);
+  const [completedRequestId, setCompletedRequestId] = useState(-1);
+
+  const requestId = reloadCounter;
 
   useEffect(() => {
-    // "cancelled" empêche une réponse tardive (page déjà changée ou composant démonté)
-    // d'écraser l'état avec des données périmées.
     let cancelled = false;
-    setLoading(true);
-    setError(null);
 
     fetcher()
       .then((result) => {
-        if (!cancelled) setData(result);
+        if (!cancelled) {
+          setState({
+            data: result,
+            error: null,
+            requestId,
+          });
+          setCompletedRequestId(requestId);
+        }
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(getErrorMessage(err));
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setState((previous) => ({
+            ...previous,
+            error: getErrorMessage(err),
+            requestId,
+          }));
+          setCompletedRequestId(requestId);
+        }
       });
 
     return () => {
       cancelled = true;
     };
-    // `fetcher` est recréé à chaque affichage : on ne dépend que de `deps` fournies par l'appelant.
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, reloadCounter]);
 
-  const reload = useCallback(() => setReloadCounter((counter) => counter + 1), []);
+  const reload = useCallback(() => {
+    setReloadCounter((counter) => counter + 1);
+  }, []);
 
-  return { data, loading, error, reload };
+  const loading = completedRequestId !== requestId;
+
+  return {
+    data: state.data,
+    loading,
+    error: state.requestId === requestId ? state.error : null,
+    reload,
+  };
 }

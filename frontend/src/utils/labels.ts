@@ -78,3 +78,5 @@ export const TICKET_STATUSES = Object.keys(STATUS_LABELS) as TicketStatus[];
 export const TICKET_PRIORITIES = Object.keys(PRIORITY_LABELS) as TicketPriority[];
 export const TICKET_CATEGORIES = Object.keys(CATEGORY_LABELS) as TicketCategory[];
 export const INVOICE_STATUSES = Object.keys(INVOICE_STATUS_LABELS) as InvoiceStatus[];
+export const ROLES = Object.keys(ROLE_LABELS) as Role[];
+
