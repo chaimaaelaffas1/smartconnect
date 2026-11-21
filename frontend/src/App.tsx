@@ -2,11 +2,17 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppLayout } from "./components/layout/AppLayout";
 import { ChatPage } from "./pages/ChatPage";
+import { InvoicesPage } from "./pages/client/InvoicesPage";
+import { PlansPage } from "./pages/client/PlansPage";
+import { UsagePage } from "./pages/client/UsagePage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { TicketDetailPage } from "./pages/tickets/TicketDetailPage";
+import { TicketNewPage } from "./pages/tickets/TicketNewPage";
+import { TicketsPage } from "./pages/tickets/TicketsPage";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { RoleRoute } from "./routes/RoleRoute";
 
@@ -24,8 +30,16 @@ export default function App() {
           <Route path="dashboard" element={<DashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />
 
+          {/* Tickets : visibles par tous les rôles (le back-end filtre selon le rôle) */}
+          <Route path="tickets" element={<TicketsPage />} />
+          <Route path="tickets/:id" element={<TicketDetailPage />} />
+
           {/* Réservé aux clients */}
           <Route element={<RoleRoute allowedRoles={["client"]} />}>
+            <Route path="tickets/new" element={<TicketNewPage />} />
+            <Route path="plans" element={<PlansPage />} />
+            <Route path="usage" element={<UsagePage />} />
+            <Route path="invoices" element={<InvoicesPage />} />
             <Route path="chat" element={<ChatPage />} />
           </Route>
         </Route>
