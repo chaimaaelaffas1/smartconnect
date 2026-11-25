@@ -2,78 +2,94 @@
 import { useCallback, useEffect, useState } from "react";
 import type { DependencyList } from "react";
 
-import { getErrorMessage } from "../utils/errors";
+import { getErrorMessage, getErrorStatus } from "../utils/errors";
 
 export interface FetchState<T> {
   data: T | null;
   loading: boolean;
   error: string | null;
+
+  /** Code HTTP de l'erreur (403, 404, 500…) ; null pour une erreur réseau ou s'il n'y a pas d'erreur */
+  errorStatus: number | null;
+
   reload: () => void;
 }
 
-interface RequestState<T> {
+interface InternalFetchState<T> {
   data: T | null;
+  loading: boolean;
   error: string | null;
-  requestId: number;
+  errorStatus: number | null;
 }
 
+/**
+ * Appelle fetcher au premier affichage, puis chaque fois qu'une valeur
+ * de deps change (ou quand reload() est appelé).
+ */
 export function useFetch<T>(
   fetcher: () => Promise<T>,
-  deps: DependencyList,
+  deps: DependencyList
 ): FetchState<T> {
-  const [state, setState] = useState<RequestState<T>>({
+  const [state, setState] = useState<InternalFetchState<T>>({
     data: null,
+    loading: true,
     error: null,
-    requestId: 0,
+    errorStatus: null,
   });
 
   const [reloadCounter, setReloadCounter] = useState(0);
-  const [completedRequestId, setCompletedRequestId] = useState(-1);
-
-  const requestId = reloadCounter;
 
   useEffect(() => {
     let cancelled = false;
 
-    fetcher()
-      .then((result) => {
+    const executeFetch = async () => {
+      try {
+        const result = await fetcher();
+
         if (!cancelled) {
           setState({
             data: result,
+            loading: false,
             error: null,
-            requestId,
+            errorStatus: null,
           });
-          setCompletedRequestId(requestId);
         }
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         if (!cancelled) {
           setState((previous) => ({
             ...previous,
+            loading: false,
             error: getErrorMessage(err),
-            requestId,
+            errorStatus: getErrorStatus(err),
           }));
-          setCompletedRequestId(requestId);
         }
-      });
+      }
+    };
+
+    executeFetch();
 
     return () => {
       cancelled = true;
     };
 
+    // fetcher peut être recréé à chaque rendu.
+    // On dépend uniquement des deps fournies par l'appelant.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, reloadCounter]);
 
   const reload = useCallback(() => {
+    setState((previous) => ({
+      ...previous,
+      loading: true,
+      error: null,
+      errorStatus: null,
+    }));
+
     setReloadCounter((counter) => counter + 1);
   }, []);
 
-  const loading = completedRequestId !== requestId;
-
   return {
-    data: state.data,
-    loading,
-    error: state.requestId === requestId ? state.error : null,
+    ...state,
     reload,
   };
 }

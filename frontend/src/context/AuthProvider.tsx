@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { AUTH_LOGOUT_EVENT } from "../api/client";
 import { getMe, login as loginRequest } from "../api/auth";
+import { useToast } from "../hooks/useToast";
 import type { User } from "../types";
 import { tokenStorage } from "../utils/tokenStorage";
 import { AuthContext } from "./auth-context";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { notify } = useToast(); // ToastProvider enveloppe AuthProvider (voir main.tsx)
   const [user, setUser] = useState<User | null>(null);
-  // Si un jeton existe, on doit vérifier la session avant d'afficher quoi que ce soit
   const [loading, setLoading] = useState<boolean>(
     () => tokenStorage.getAccess() !== null,
   );
+
+  // Copie de "user" lisible dans l'écouteur d'événement sans le recréer à chaque changement
+  const userRef = useRef<User | null>(null);
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // 1) Au chargement : restaurer la session à partir du jeton stocké
   useEffect(() => {
@@ -23,7 +30,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setUser(me);
       })
       .catch(() => {
-        tokenStorage.clear(); // jeton invalide et non renouvelable
+        tokenStorage.clear();
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -33,13 +40,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // 2) Si le client API signale une session perdue : déconnecter
+  // 2) Session perdue en cours d'utilisation : prévenir puis déconnecter
   useEffect(() => {
-    const handleForcedLogout = () => setUser(null);
+    const handleForcedLogout = () => {
+      if (userRef.current !== null) {
+        notify("info", "Votre session a expiré. Veuillez vous reconnecter.");
+      }
+      setUser(null);
+    };
     window.addEventListener(AUTH_LOGOUT_EVENT, handleForcedLogout);
     return () =>
       window.removeEventListener(AUTH_LOGOUT_EVENT, handleForcedLogout);
-  }, []);
+  }, [notify]);
 
   const login = useCallback(
     async (email: string, password: string): Promise<User> => {
@@ -57,7 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
-  // useMemo : l'objet n'est recréé que si une de ses valeurs change (évite des rendus inutiles)
   const value = useMemo(
     () => ({ user, loading, login, logout, setUser }),
     [user, loading, login, logout],

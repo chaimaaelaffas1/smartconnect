@@ -7,18 +7,22 @@ import { Spinner } from "./Spinner";
 interface AsyncBoundaryProps {
   loading: boolean;
   error: string | null;
+  /** Code HTTP de l'erreur : pour 403 et 404, « Réessayer » est inutile et n'est pas proposé. */
+  errorStatus?: number | null;
   onRetry?: () => void;
   children: ReactNode;
 }
 
+const NO_RETRY_STATUSES = [403, 404];
+
 /**
- * Affiche un spinner pendant le chargement, une erreur avec bouton "Réessayer" en cas d'échec,
- * et le contenu sinon. À utiliser avec : loading={fetch.loading && fetch.data === null}
- * (on ne masque pas des données déjà affichées pendant un rechargement).
+ * Spinner pendant le chargement, erreur (avec « Réessayer » si pertinent) en cas d'échec,
+ * contenu sinon. À utiliser avec : loading={q.loading && q.data === null}
  */
 export function AsyncBoundary({
   loading,
   error,
+  errorStatus = null,
   onRetry,
   children,
 }: AsyncBoundaryProps) {
@@ -30,11 +34,16 @@ export function AsyncBoundary({
     );
   }
   if (error) {
+    const canRetry =
+      onRetry !== undefined &&
+      (errorStatus === null || !NO_RETRY_STATUSES.includes(errorStatus));
     return (
-      <Alert type="error">
+      <Alert
+        type={errorStatus === 404 || errorStatus === 403 ? "warning" : "error"}
+      >
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span>{error}</span>
-          {onRetry && (
+          {canRetry && (
             <Button variant="secondary" size="sm" onClick={onRetry}>
               Réessayer
             </Button>

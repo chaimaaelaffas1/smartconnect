@@ -131,6 +131,7 @@ export function TicketDetailPage() {
       <AsyncBoundary
         loading={ticketQuery.loading && ticket === null}
         error={ticketQuery.error}
+        errorStatus={ticketQuery.errorStatus}
         onRetry={ticketQuery.reload}
       >
         {ticket && (

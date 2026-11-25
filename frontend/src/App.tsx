@@ -1,14 +1,11 @@
-// frontend/src/App.tsx — table des routes
+// — table des routes
+import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { AppLayout } from "./components/layout/AppLayout";
-import { AdminPlansPage } from "./pages/admin/AdminPlansPage";
-import { AdminStatsPage } from "./pages/admin/AdminStatsPage";
-import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { ChatPage } from "./pages/ChatPage";
 import { InvoicesPage } from "./pages/client/InvoicesPage";
 import { PlansPage } from "./pages/client/PlansPage";
-import { UsagePage } from "./pages/client/UsagePage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -19,6 +16,28 @@ import { TicketNewPage } from "./pages/tickets/TicketNewPage";
 import { TicketsPage } from "./pages/tickets/TicketsPage";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { RoleRoute } from "./routes/RoleRoute";
+
+// Pages chargées À LA DEMANDE (elles embarquent Recharts ou ne servent qu'aux administrateurs)
+const UsagePage = lazy(() =>
+  import("./pages/client/UsagePage").then((module) => ({
+    default: module.UsagePage,
+  })),
+);
+const AdminUsersPage = lazy(() =>
+  import("./pages/admin/AdminUsersPage").then((module) => ({
+    default: module.AdminUsersPage,
+  })),
+);
+const AdminPlansPage = lazy(() =>
+  import("./pages/admin/AdminPlansPage").then((module) => ({
+    default: module.AdminPlansPage,
+  })),
+);
+const AdminStatsPage = lazy(() =>
+  import("./pages/admin/AdminStatsPage").then((module) => ({
+    default: module.AdminStatsPage,
+  })),
+);
 
 export default function App() {
   return (

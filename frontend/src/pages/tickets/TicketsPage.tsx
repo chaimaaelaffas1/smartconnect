@@ -128,6 +128,7 @@ export function TicketsPage() {
             value={searchInput}
             onChange={(event) => setSearchInput(event.target.value)}
             placeholder="TCK-… ou mot du sujet"
+            maxLength={100}
             className="sm:col-span-2 lg:col-span-2"
           />
           <Select

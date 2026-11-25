@@ -1,14 +1,19 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Suspense, useState } from "react";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../../hooks/useAuth";
+import { useOnlineStatus } from "../../hooks/useOnlineStatus";
 import { NAV_ITEMS } from "../../routes/navigation";
 import { ROLE_LABELS } from "../../utils/labels";
+import { ErrorBoundary } from "../ErrorBoundary";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { Spinner } from "../ui/Spinner";
 
 export function AppLayout() {
   const { user, logout } = useAuth();
+  const online = useOnlineStatus();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   if (!user) return null; // ProtectedRoute garantit qu'un utilisateur existe ; ceci rassure TypeScript
@@ -64,12 +69,23 @@ export function AppLayout() {
         </nav>
 
         <div className="border-t border-gray-200 p-4 text-xs text-gray-400">
-          les données de consommation et de facturation sont simulées.
+          Projet PFE — les données de consommation et de facturation sont
+          simulées.
         </div>
       </aside>
 
-      {/* Colonne principale : barre supérieure + contenu */}
+      {/* Colonne principale */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {!online && (
+          <div
+            role="alert"
+            className="bg-amber-500 px-4 py-2 text-center text-sm font-medium text-white"
+          >
+            Vous êtes hors ligne : les données affichées peuvent ne plus être à
+            jour.
+          </div>
+        )}
+
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b border-gray-200 bg-white px-4 md:px-8">
           <button
             type="button"
@@ -110,7 +126,18 @@ export function AppLayout() {
 
         <main className="flex-1 p-4 md:p-8">
           <div className="mx-auto max-w-6xl">
-            <Outlet />
+            {/* key = chemin : l'écran de secours disparaît dès qu'on change de page */}
+            <ErrorBoundary key={location.pathname}>
+              <Suspense
+                fallback={
+                  <div className="flex justify-center py-12">
+                    <Spinner size="lg" className="text-brand-600" />
+                  </div>
+                }
+              >
+                <Outlet />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </main>
       </div>
