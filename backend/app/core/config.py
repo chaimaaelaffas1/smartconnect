@@ -22,7 +22,7 @@ class Settings(BaseSettings):
 
     # --- Application ---
     app_name: str = "SmartConnect API"
-    app_version: str = "0.3.0"
+    app_version: str = "0.5.0"
 
     # --- Base de données ---
     database_url: str  # obligatoire

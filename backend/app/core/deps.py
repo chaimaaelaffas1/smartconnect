@@ -12,15 +12,17 @@ from app.db.session import get_db
 from app.models import User
 from app.services.pagination import Pagination
 
-# Indique à Swagger où se trouve la route de connexion (bouton "Authorize")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login")
+# Indique à Swagger où se trouve la route de connexion (bouton "Authorize").
+# auto_error=False : si le jeton est absent, on n'échoue pas ici, on le fait nous-mêmes
+# (avec un message en français) dans get_current_user.
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/v1/auth/login", auto_error=False)
 
 # Alias pratiques : on écrit "db: DbSession" au lieu de "db: Session = Depends(get_db)"
 DbSession = Annotated[Session, Depends(get_db)]
 
 
 def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
+    token: Annotated[str | None, Depends(oauth2_scheme)],
     db: DbSession,
 ) -> User:
     """Identifie l'utilisateur à partir du jeton Bearer. Lève 401 ou 403 sinon."""
@@ -29,6 +31,13 @@ def get_current_user(
         detail="Jeton invalide ou expiré.",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    if token is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Authentification requise.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     user_id = decode_token(token, ACCESS_TOKEN)
     if user_id is None:
         raise invalid_token
