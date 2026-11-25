@@ -12,14 +12,19 @@ export function validateEmail(value: string): string | null {
   return null;
 }
 
-/** Mêmes règles que le back-end : 8+ caractères, minuscule, majuscule, chiffre. */
+/** Mêmes règles que le back-end : 8+ caractères, minuscule, majuscule, chiffre, 72 octets maximum. */
 export function validatePassword(value: string): string | null {
   if (value.length < 8) return "Le mot de passe doit contenir au moins 8 caractères.";
+  // bcrypt (back-end) ne traite que 72 OCTETS : on mesure en octets UTF-8, pas en caractères
+  if (new TextEncoder().encode(value).length > 72) {
+    return "Le mot de passe est trop long (72 octets maximum).";
+  }
   if (!/[a-z]/.test(value)) return "Le mot de passe doit contenir une minuscule.";
   if (!/[A-Z]/.test(value)) return "Le mot de passe doit contenir une majuscule.";
   if (!/[0-9]/.test(value)) return "Le mot de passe doit contenir un chiffre.";
   return null;
 }
+
 
 /** Téléphone facultatif : vide accepté ; sinon 8 à 20 chiffres/espaces, "+" au début possible. */
 export function validatePhone(value: string): string | null {
