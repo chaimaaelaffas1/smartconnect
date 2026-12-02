@@ -12,10 +12,12 @@ router = APIRouter(prefix="/ai", tags=["Intelligence artificielle"])
 
 @router.post("/classify", response_model=ClassifyResponse, summary="Classer un texte")
 def classify(payload: ClassifyRequest, user: CurrentUser):
-    """Retourne la catégorie prédite, la confiance et la priorité suggérée (sans créer de ticket)."""
+    """Retourne la catégorie prédite, la confiance, le moteur utilisé et la priorité suggérée."""
     result = classify_text(payload.text)
     return ClassifyResponse(
         category=result.category,
         confidence=result.confidence,
         suggested_priority=compute_priority(payload.text, result.category),
+        engine=result.engine,
+        needs_review=result.needs_review,
     )

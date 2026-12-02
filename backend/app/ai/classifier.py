@@ -1,24 +1,41 @@
 """
 Classification des réclamations.
 
-⚠ VERSION PROVISOIRE : règles à base de mots-clés.
-l'intérieur de classify_text() sera remplacé par un modèle
-scikit-learn (TF-IDF + régression logistique) ; la SIGNATURE ne changera pas.
+Deux moteurs, avec la MÊME interface  classify_text(texte) -> ClassificationResult :
+  1. "ml"    : modèle scikit-learn entraîné (ai_training/train_classifier.py)
+  2. "rules" : règles à mots-clés, utilisées en REPLI si le modèle est absent ou illisible
 """
 
+import json
+import logging
 import re
+import threading
 import unicodedata
 from dataclasses import dataclass
+from typing import Any
 
+import joblib
+
+from app.core.config import settings
 from app.core.constants import TicketCategory
+
+logger = logging.getLogger("smartconnect.classifier")
+
+# En dessous de ce seuil, l'interface affiche « à vérifier »
+REVIEW_THRESHOLD = 0.60
 
 
 @dataclass(frozen=True)
 class ClassificationResult:
     category: str  # une valeur de TicketCategory
     confidence: float  # entre 0 et 1
+    engine: str = "rules"  # "ml" ou "rules"
+    needs_review: bool = False  # confiance faible : un humain devrait vérifier
 
 
+# =============================================================================
+# Moteur 2 : règles à mots-clés (repli)
+# =============================================================================
 # Mots-clés SANS accents, en minuscules. Un mot-clé de 4 lettres ou moins doit correspondre
 # à un mot entier ("sim" ne doit pas se déclencher sur "simple") ; les autres sont des
 # préfixes ("factur" couvre facture, facturation, facturé...).
@@ -123,8 +140,8 @@ def contains_keyword(normalized_text: str, keyword: str) -> bool:
     return re.search(pattern, normalized_text) is not None
 
 
-def classify_text(text: str) -> ClassificationResult:
-    """Retourne la catégorie la plus probable et une confiance estimée."""
+def classify_with_rules(text: str) -> ClassificationResult:
+    """Moteur à règles : catégorie ayant le plus de mots-clés dans le texte."""
     normalized = normalize_text(text)
     scores = {
         category: sum(
@@ -132,13 +149,121 @@ def classify_text(text: str) -> ClassificationResult:
         )
         for category, keywords in KEYWORDS.items()
     }
-
     best_category = max(scores, key=lambda category: scores[category])
     best_score = scores[best_category]
     if best_score == 0:
-        return ClassificationResult(TicketCategory.OTHER.value, 0.30)
+        return ClassificationResult(TicketCategory.OTHER.value, 0.30, "rules", True)
 
     total = sum(scores.values())
-    # Plus la catégorie gagnante domine et plus elle a de mots-clés, plus la confiance est élevée.
-    confidence = 0.5 + 0.45 * (best_score / total) * min(1.0, best_score / 2)
-    return ClassificationResult(best_category, round(min(confidence, 0.95), 3))
+    confidence = round(
+        min(0.5 + 0.45 * (best_score / total) * min(1.0, best_score / 2), 0.95), 3
+    )
+    return ClassificationResult(
+        best_category, confidence, "rules", confidence < REVIEW_THRESHOLD
+    )
+
+
+# =============================================================================
+# Moteur 1 : modèle de machine learning
+# =============================================================================
+_model_lock = threading.Lock()
+_model: Any = None
+_load_attempted = False
+
+
+def _load_model() -> Any:
+    """Charge le modèle UNE fois (au premier appel). Retourne None s'il est indisponible."""
+    global _model, _load_attempted
+    with _model_lock:
+        if _load_attempted:
+            return _model
+        _load_attempted = True
+
+        path = settings.classifier_file
+        if not path.exists():
+            logger.warning(
+                "Modèle absent (%s) : repli sur les règles. "
+                "Pour l'entraîner : python -m ai_training.train_classifier",
+                path,
+            )
+            return None
+        try:
+            model = joblib.load(path)
+            # Sécurité : le modèle ne doit prédire que des catégories connues de l'application
+            unknown = {str(c) for c in model.classes_} - {
+                c.value for c in TicketCategory
+            }
+            if unknown:
+                raise ValueError(
+                    f"catégories inconnues dans le modèle : {sorted(unknown)}"
+                )
+            _model = model
+            logger.info("Classifieur ML chargé : %s", path.name)
+        except Exception:  # noqa: BLE001 — fichier corrompu, version incompatible, etc.
+            logger.exception("Impossible de charger le modèle : repli sur les règles")
+            _model = None
+        return _model
+
+
+def reload_classifier() -> None:
+    """Oublie le modèle en mémoire : il sera rechargé au prochain appel (après un ré-entraînement)."""
+    global _model, _load_attempted
+    with _model_lock:
+        _model = None
+        _load_attempted = False
+
+
+def classify_text(text: str) -> ClassificationResult:
+    """
+    Retourne la catégorie la plus probable et la confiance du moteur.
+    Interface STABLE : c'est la seule fonction utilisée par le reste de l'application.
+    """
+    model = _load_model()
+    if model is None:
+        return classify_with_rules(text)
+
+    try:
+        probabilities = model.predict_proba([text])[0]
+    except Exception:  # noqa: BLE001
+        logger.exception("Erreur de prédiction : repli sur les règles")
+        return classify_with_rules(text)
+
+    best_index = int(probabilities.argmax())
+    confidence = float(probabilities[best_index])
+    category = str(model.classes_[best_index])
+
+    # Confiance trop faible : on préfère "other" à une catégorie douteuse
+    if confidence < settings.classifier_confidence_threshold:
+        category = TicketCategory.OTHER.value
+
+    return ClassificationResult(
+        category=category,
+        confidence=round(confidence, 3),
+        engine="ml",
+        needs_review=confidence < REVIEW_THRESHOLD,
+    )
+
+
+def get_classifier_info() -> dict[str, Any]:
+    """Informations sur le moteur actif (pour la page d'administration et /ai/status)."""
+    model = _load_model()
+    info: dict[str, Any] = {
+        "engine": "ml" if model is not None else "rules",
+        "confidence_threshold": settings.classifier_confidence_threshold,
+        "review_threshold": REVIEW_THRESHOLD,
+    }
+    meta_path = settings.classifier_meta_file
+    if model is not None and meta_path.exists():
+        try:
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            info.update(
+                {
+                    "model_name": meta.get("model_name"),
+                    "trained_at": meta.get("trained_at"),
+                    "metrics": meta.get("metrics"),
+                    "disclaimer": meta.get("disclaimer"),
+                }
+            )
+        except (OSError, ValueError):
+            logger.warning("Métadonnées du classifieur illisibles : %s", meta_path)
+    return info
