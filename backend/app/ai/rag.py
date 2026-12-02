@@ -69,21 +69,27 @@ def chunk_document(
     texts: list[str] = []
     current: list[str] = []
     size = 0
-    fresh = 0  # unités ajoutées depuis le dernier morceau (hors chevauchement)
+    fresh = 0
 
     for unit in units:
         if current and size + len(unit) + 1 > max_chars:
             texts.append(" ".join(current))
-            current = current[-1:]  # chevauchement : on repart de la dernière unité
+            current = current[-1:]
             size = sum(len(u) + 1 for u in current)
             fresh = 0
         current.append(unit)
         size += len(unit) + 1
         fresh += 1
+
     if current and fresh > 0:
         texts.append(" ".join(current))
 
-    prefix = f"{document_id if document_id is not None else 'x'}"
+    # Un identifiant distinct par document, même lorsque document_id=None.
+    prefix = str(document_id) if document_id is not None else (source or title)
+
+    # Nettoyage du préfixe pour obtenir des IDs simples et stables.
+    prefix = re.sub(r"[^a-zA-Z0-9_-]+", "_", prefix)
+
     return [
         Chunk(
             id=f"{prefix}-{index}",

@@ -1,0 +1,106 @@
+{
+  "mode": "embeddings",
+  "questions_in_scope": 29,
+  "hit_at_1": 0.7931034482758621,
+  "hit_at_3": 0.8275862068965517,
+  "mrr": 0.8189655172413793,
+  "recommended_threshold": 0.25,
+  "table": [
+    {
+      "threshold": 0.05,
+      "answered": 1.0,
+      "rejected": 0.0,
+      "balance": 0.5
+    },
+    {
+      "threshold": 0.1,
+      "answered": 1.0,
+      "rejected": 0.2,
+      "balance": 0.6
+    },
+    {
+      "threshold": 0.15,
+      "answered": 1.0,
+      "rejected": 0.5,
+      "balance": 0.75
+    },
+    {
+      "threshold": 0.2,
+      "answered": 1.0,
+      "rejected": 0.8,
+      "balance": 0.9
+    },
+    {
+      "threshold": 0.25,
+      "answered": 1.0,
+      "rejected": 0.9,
+      "balance": 0.95
+    },
+    {
+      "threshold": 0.3,
+      "answered": 1.0,
+      "rejected": 0.9,
+      "balance": 0.95
+    },
+    {
+      "threshold": 0.35,
+      "answered": 1.0,
+      "rejected": 0.9,
+      "balance": 0.95
+    },
+    {
+      "threshold": 0.4,
+      "answered": 0.896551724137931,
+      "rejected": 0.9,
+      "balance": 0.8982758620689655
+    },
+    {
+      "threshold": 0.45,
+      "answered": 0.8620689655172413,
+      "rejected": 1.0,
+      "balance": 0.9310344827586207
+    },
+    {
+      "threshold": 0.5,
+      "answered": 0.7586206896551724,
+      "rejected": 1.0,
+      "balance": 0.8793103448275862
+    },
+    {
+      "threshold": 0.55,
+      "answered": 0.6551724137931034,
+      "rejected": 1.0,
+      "balance": 0.8275862068965517
+    },
+    {
+      "threshold": 0.6,
+      "answered": 0.5517241379310345,
+      "rejected": 1.0,
+      "balance": 0.7758620689655172
+    },
+    {
+      "threshold": 0.65,
+      "answered": 0.4827586206896552,
+      "rejected": 1.0,
+      "balance": 0.7413793103448276
+    },
+    {
+      "threshold": 0.7,
+      "answered": 0.20689655172413793,
+      "rejected": 1.0,
+      "balance": 0.603448275862069
+    },
+    {
+      "threshold": 0.75,
+      "answered": 0.06896551724137931,
+      "rejected": 1.0,
+      "balance": 0.5344827586206896
+    },
+    {
+      "threshold": 0.8,
+      "answered": 0.0,
+      "rejected": 1.0,
+      "balance": 0.5
+    }
+  ]
+}
