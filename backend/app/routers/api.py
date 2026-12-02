@@ -5,7 +5,9 @@ from fastapi import APIRouter
 from app.routers import (
     ai,
     auth,
+    chat,
     invoices,
+    kb,
     plans,
     stats,
     subscriptions,
@@ -23,4 +25,6 @@ api_router.include_router(usage.router)
 api_router.include_router(invoices.router)
 api_router.include_router(tickets.router)
 api_router.include_router(ai.router)
+api_router.include_router(chat.router)
+api_router.include_router(kb.router)
 api_router.include_router(stats.router)

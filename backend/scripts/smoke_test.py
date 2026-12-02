@@ -304,6 +304,56 @@ def run(client: httpx.Client) -> None:
     check("overview (agent) -> 403", r.status_code == 403)
     r = client.get("/api/v1/stats/tickets-per-day", headers=admin_h, params={"days": 3})
     check("days=3 -> 422", r.status_code == 422)
+    # ------------------------------------------------------------------
+    section("8. Chatbot (nécessite l'index de la base de connaissances)")
+    r = client.post(
+        "/api/v1/chat",
+        headers=client1_h,
+        timeout=180,
+        json={"message": "Comment activer ma nouvelle carte SIM ?"},
+    )
+    check("POST /chat -> 200", r.status_code == 200, r.text[:200])
+    if r.status_code == 200:
+        chat = r.json()
+        check(
+            "réponse non vide et conversation créée",
+            bool(chat["answer"]) and isinstance(chat["session_id"], int),
+        )
+        check(
+            "la question du périmètre n'est pas un repli",
+            chat["fallback"] is False,
+            chat["answer"][:80],
+        )
+        check("des sources sont citées", len(chat["sources"]) >= 1)
+        session_url = f"/api/v1/chat/sessions/{chat['session_id']}"
+        check(
+            "le propriétaire lit sa conversation",
+            client.get(session_url, headers=client1_h).status_code == 200,
+        )
+        check(
+            "un autre client -> 404",
+            client.get(session_url, headers=client2_h).status_code == 404,
+        )
+    r = client.post(
+        "/api/v1/chat",
+        headers=client1_h,
+        timeout=180,
+        json={"message": "Donne-moi une recette de tajine au poulet"},
+    )
+    check(
+        "question hors périmètre -> repli",
+        r.status_code == 200 and r.json()["fallback"] is True,
+    )
+    r = client.post(
+        "/api/v1/chat", headers=agent1_h, json={"message": "Bonjour, comment ça va ?"}
+    )
+    check("un agent sur /chat -> 403", r.status_code == 403)
+    r = client.post("/api/v1/chat", headers=client1_h, json={"message": "x" * 1500})
+    check("message trop long -> 422", r.status_code == 422)
+    r = client.get("/api/v1/ai/status", headers=admin_h)
+    check("/ai/status (admin) -> 200", r.status_code == 200)
+    r = client.get("/api/v1/ai/status", headers=client1_h)
+    check("/ai/status (client) -> 403", r.status_code == 403)
 
 
 def main() -> None:

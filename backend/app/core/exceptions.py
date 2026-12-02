@@ -1,4 +1,3 @@
-# backend/app/core/exceptions.py
 """
 Exceptions métier. Les services les lèvent ; main.py les convertit en réponses HTTP.
 Toutes produisent le format JSON {"detail": "message"}.
@@ -37,3 +36,9 @@ class ConflictError(AppError):
     """Conflit avec l'état actuel : doublon, transition interdite... (409)."""
 
     status_code = 409
+
+
+class ServiceUnavailableError(AppError):
+    """Une dépendance (moteur de recherche, modèle...) est indisponible (503)."""
+
+    status_code = 503
