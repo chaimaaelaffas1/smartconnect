@@ -22,3 +22,9 @@ pytest
 pytest-cov
 httpx
 
+# --- IA ---
+scikit-learn
+matplotlib
+# Recherche sémantique 
+chromadb
+sentence-transformers

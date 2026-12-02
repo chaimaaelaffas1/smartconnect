@@ -1,0 +1,191 @@
+{
+  "engine": "ml",
+  "model_key": "wordchar_svm",
+  "model_name": "TF-IDF mots+caractères + SVM linéaire calibré",
+  "trained_at": "2026-12-02T20:21:17+00:00",
+  "labels": [
+    "billing",
+    "customer_service",
+    "internet_fiber",
+    "mobile_network",
+    "other",
+    "plan_offer",
+    "sim_activation"
+  ],
+  "confidence_threshold": 0.45,
+  "review_threshold": 0.6,
+  "metrics": {
+    "synthetic_test": {
+      "accuracy": 0.966183574879227,
+      "f1_macro": 0.9640478917446088
+    },
+    "handwritten": {
+      "accuracy": 0.8392857142857143,
+      "f1_macro": 0.838438195791137
+    }
+  },
+  "cv_f1_macro": {
+    "word_nb": 0.6668038604371264,
+    "word_lr": 0.7227212192359602,
+    "wordchar_lr": 0.8180274785208462,
+    "wordchar_svm": 0.8281505080861489
+  },
+  "data": {
+    "synthetic_rows": 2100,
+    "synthetic_sha256": "6d2c35efd767ea024a616add8d060310ea9ea88617c3ad80c08286e2cbf3abec",
+    "handwritten_rows": 56
+  },
+  "versions": {
+    "scikit_learn": "1.9.1",
+    "python": "3.14.7"
+  },
+  "disclaimer": "Entraîné sur des données SYNTHÉTIQUES ; performances réelles inconnues.",
+  "reports": {
+    "synthetic_test": {
+      "billing": {
+        "precision": 1.0,
+        "recall": 0.9861111111111112,
+        "f1-score": 0.993006993006993,
+        "support": 72.0
+      },
+      "customer_service": {
+        "precision": 1.0,
+        "recall": 0.8703703703703703,
+        "f1-score": 0.9306930693069307,
+        "support": 54.0
+      },
+      "internet_fiber": {
+        "precision": 0.8571428571428571,
+        "recall": 1.0,
+        "f1-score": 0.9230769230769231,
+        "support": 48.0
+      },
+      "mobile_network": {
+        "precision": 1.0,
+        "recall": 0.9240506329113924,
+        "f1-score": 0.9605263157894737,
+        "support": 79.0
+      },
+      "other": {
+        "precision": 0.9733333333333334,
+        "recall": 1.0,
+        "f1-score": 0.9864864864864865,
+        "support": 73.0
+      },
+      "plan_offer": {
+        "precision": 0.9130434782608695,
+        "recall": 1.0,
+        "f1-score": 0.9545454545454546,
+        "support": 42.0
+      },
+      "sim_activation": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 46.0
+      },
+      "accuracy": 0.966183574879227,
+      "macro avg": {
+        "precision": 0.9633599526767228,
+        "recall": 0.9686474449132677,
+        "f1-score": 0.9640478917446088,
+        "support": 414.0
+      },
+      "weighted avg": {
+        "precision": 0.9699130834858624,
+        "recall": 0.966183574879227,
+        "f1-score": 0.9662986065182637,
+        "support": 414.0
+      }
+    },
+    "handwritten": {
+      "billing": {
+        "precision": 0.8571428571428571,
+        "recall": 0.75,
+        "f1-score": 0.8,
+        "support": 8.0
+      },
+      "customer_service": {
+        "precision": 0.7,
+        "recall": 0.875,
+        "f1-score": 0.7777777777777778,
+        "support": 8.0
+      },
+      "internet_fiber": {
+        "precision": 0.6666666666666666,
+        "recall": 0.75,
+        "f1-score": 0.7058823529411765,
+        "support": 8.0
+      },
+      "mobile_network": {
+        "precision": 1.0,
+        "recall": 0.625,
+        "f1-score": 0.7692307692307693,
+        "support": 8.0
+      },
+      "other": {
+        "precision": 0.875,
+        "recall": 0.875,
+        "f1-score": 0.875,
+        "support": 8.0
+      },
+      "plan_offer": {
+        "precision": 0.8888888888888888,
+        "recall": 1.0,
+        "f1-score": 0.9411764705882353,
+        "support": 8.0
+      },
+      "sim_activation": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 8.0
+      },
+      "accuracy": 0.8392857142857143,
+      "macro avg": {
+        "precision": 0.8553854875283446,
+        "recall": 0.8392857142857143,
+        "f1-score": 0.838438195791137,
+        "support": 56.0
+      },
+      "weighted avg": {
+        "precision": 0.8553854875283446,
+        "recall": 0.8392857142857143,
+        "f1-score": 0.838438195791137,
+        "support": 56.0
+      }
+    }
+  },
+  "selective_accuracy_handwritten": [
+    {
+      "threshold": 0.0,
+      "coverage": 1.0,
+      "accuracy_on_kept": 0.8392857142857143
+    },
+    {
+      "threshold": 0.3,
+      "coverage": 1.0,
+      "accuracy_on_kept": 0.8392857142857143
+    },
+    {
+      "threshold": 0.45,
+      "coverage": 0.9285714285714286,
+      "accuracy_on_kept": 0.8269230769230769
+    },
+    {
+      "threshold": 0.6,
+      "coverage": 0.75,
+      "accuracy_on_kept": 0.9285714285714286
+    },
+    {
+      "threshold": 0.75,
+      "coverage": 0.6071428571428571,
+      "accuracy_on_kept": 0.9705882352941176
+    },
+    {
+      "threshold": 0.9,
+      "coverage": 0.35714285714285715,
+      "accuracy_on_kept": 1.0
+    }
+  ]
+}

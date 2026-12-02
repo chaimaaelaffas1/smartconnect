@@ -1,0 +1,43 @@
+{
+  "engine": "ml",
+  "model_key": "wordchar_svm",
+  "model_name": "TF-IDF mots+caractères + SVM linéaire calibré",
+  "trained_at": "2026-12-02T20:21:17+00:00",
+  "labels": [
+    "billing",
+    "customer_service",
+    "internet_fiber",
+    "mobile_network",
+    "other",
+    "plan_offer",
+    "sim_activation"
+  ],
+  "confidence_threshold": 0.45,
+  "review_threshold": 0.6,
+  "metrics": {
+    "synthetic_test": {
+      "accuracy": 0.966183574879227,
+      "f1_macro": 0.9640478917446088
+    },
+    "handwritten": {
+      "accuracy": 0.8392857142857143,
+      "f1_macro": 0.838438195791137
+    }
+  },
+  "cv_f1_macro": {
+    "word_nb": 0.6668038604371264,
+    "word_lr": 0.7227212192359602,
+    "wordchar_lr": 0.8180274785208462,
+    "wordchar_svm": 0.8281505080861489
+  },
+  "data": {
+    "synthetic_rows": 2100,
+    "synthetic_sha256": "6d2c35efd767ea024a616add8d060310ea9ea88617c3ad80c08286e2cbf3abec",
+    "handwritten_rows": 56
+  },
+  "versions": {
+    "scikit_learn": "1.9.1",
+    "python": "3.14.7"
+  },
+  "disclaimer": "Entraîné sur des données SYNTHÉTIQUES ; performances réelles inconnues."
+}
