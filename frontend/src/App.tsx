@@ -38,6 +38,11 @@ const AdminStatsPage = lazy(() =>
     default: module.AdminStatsPage,
   })),
 );
+const AdminKnowledgePage = lazy(() =>
+  import("./pages/admin/AdminKnowledgePage").then((module) => ({
+    default: module.AdminKnowledgePage,
+  })),
+);
 
 export default function App() {
   return (
@@ -71,6 +76,7 @@ export default function App() {
             <Route path="admin/users" element={<AdminUsersPage />} />
             <Route path="admin/plans" element={<AdminPlansPage />} />
             <Route path="admin/stats" element={<AdminStatsPage />} />
+            <Route path="admin/knowledge" element={<AdminKnowledgePage />} />
           </Route>
         </Route>
       </Route>

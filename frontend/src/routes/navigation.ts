@@ -23,6 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/app/admin/users", label: "Utilisateurs", roles: ["admin"] },
   { to: "/app/admin/plans", label: "Gestion des forfaits", roles: ["admin"] },
   { to: "/app/admin/stats", label: "Statistiques", roles: ["admin"] },
+    { to: "/app/admin/knowledge", label: "Base de connaissances", roles: ["admin"] },
 
   { to: "/app/profile", label: "Mon profil", roles: ["client", "agent", "admin"] },
 ];

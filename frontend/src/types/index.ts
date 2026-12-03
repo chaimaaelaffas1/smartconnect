@@ -198,3 +198,89 @@ export interface AgentWorkload {
   active_tickets: number;
   done_tickets: number;
 }
+
+
+// --- Chatbot ---
+export type ChatMode = "llm" | "extractive" | "none";
+
+export interface ChatSource {
+  title: string;
+  source: string | null;
+  score: number;
+}
+
+export interface ChatResponse {
+  session_id: number;
+  answer: string;
+  sources: ChatSource[];
+  fallback: boolean;
+  mode: ChatMode;
+}
+
+export interface ChatMessageItem {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  sources: ChatSource[] | null;
+  created_at: string;
+}
+
+export interface ChatSessionSummary {
+  id: number;
+  created_at: string;
+  title: string;
+  message_count: number;
+}
+
+export interface ChatSessionDetail {
+  id: number;
+  created_at: string;
+  messages: ChatMessageItem[];
+}
+
+// --- Base de connaissances et état de l'IA (administration) ---
+export interface KbDocument {
+  id: number;
+  title: string;
+  content: string;
+  source: string | null;
+  created_at: string;
+}
+
+export interface ReindexResult {
+  documents: number;
+  chunks: number;
+  mode: string;
+  duration_ms: number;
+}
+
+export interface AiStatus {
+  classifier: {
+    engine: "ml" | "rules";
+    model_name?: string | null;
+    trained_at?: string | null;
+    metrics?: {
+      synthetic_test?: { accuracy: number; f1_macro: number };
+      handwritten?: { accuracy: number; f1_macro: number };
+    } | null;
+    disclaimer?: string | null;
+    confidence_threshold: number;
+    review_threshold: number;
+  };
+  rag: {
+    mode: "embeddings" | "tfidf";
+    embedding_model: string | null;
+    documents: number;
+    chunks: number | null;
+    index_stale: boolean;
+    last_indexed_at: string | null;
+    min_score: number;
+    error: string | null;
+  };
+  llm: {
+    mode: "ollama" | "extractive";
+    model: string | null;
+    reachable: boolean | null;
+    model_installed: boolean | null;
+  };
+}

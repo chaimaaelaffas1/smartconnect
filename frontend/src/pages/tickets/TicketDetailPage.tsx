@@ -29,6 +29,7 @@ import { useFetch } from "../../hooks/useFetch";
 import { useToast } from "../../hooks/useToast";
 import type { TicketCategory, TicketStatus, User } from "../../types";
 import { getErrorMessage } from "../../utils/errors";
+import { needsReview } from "../../utils/ai";
 import { formatDateTime, formatPercent } from "../../utils/format";
 import {
   CATEGORY_LABELS,
@@ -148,6 +149,12 @@ export function TicketDetailPage() {
                 <StatusBadge status={ticket.status} />
                 <PriorityBadge priority={ticket.priority} />
                 <CategoryBadge category={ticket.category} />
+                {staff &&
+                  needsReview(ticket.category_source, ticket.ai_confidence) && (
+                    <Badge className="bg-amber-100 text-amber-800">
+                      Catégorie à vérifier
+                    </Badge>
+                  )}
               </div>
             </div>
 
@@ -270,10 +277,18 @@ export function TicketDetailPage() {
                         ticket.category_source === "manual"
                           ? "Corrigée par un agent"
                           : ticket.ai_confidence !== null
-                            ? `Suggérée automatiquement (confiance ${formatPercent(ticket.ai_confidence)})`
+                            ? `Suggérée automatiquement (confiance ${formatPercent(ticket.ai_confidence)})${
+                                needsReview(
+                                  ticket.category_source,
+                                  ticket.ai_confidence,
+                                )
+                                  ? " — à vérifier"
+                                  : ""
+                              }`
                             : "Suggérée automatiquement"
                       }
                     />
+
                     <InfoRow
                       label="Créé le"
                       value={formatDateTime(ticket.created_at)}
