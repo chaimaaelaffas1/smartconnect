@@ -24,6 +24,8 @@ const FIELD_LABELS: Record<string, string> = {
   data_gb: "Data",
   voice_minutes: "Minutes d'appels",
   sms_count: "SMS",
+  body: "",
+
 };
 
 function formatValidationIssue(issue: unknown): string {

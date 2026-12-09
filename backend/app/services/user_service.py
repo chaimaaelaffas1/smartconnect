@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.constants import Role
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
-from app.core.security import hash_password, verify_password
+from app.core.security import hash_password, verify_password, password_hash_needs_update
 from app.models import User
 from app.schemas.user import UserAdminUpdate, UserUpdateMe
 from app.services.pagination import Pagination, paginate
@@ -58,11 +58,31 @@ def create_user(
     return user
 
 
+# Empreinte factice : sert à dépenser le même temps de calcul quand l'e-mail n'existe pas
+_dummy_hash: str | None = None
+
+
+def _get_dummy_hash() -> str:
+    global _dummy_hash
+    if _dummy_hash is None:
+        _dummy_hash = hash_password("mot-de-passe-factice-pour-le-temps-constant")
+    return _dummy_hash
+
+
 def authenticate(db: Session, email: str, password: str) -> User | None:
     """Retourne l'utilisateur si e-mail et mot de passe sont corrects, sinon None."""
     user = get_by_email(db, email)
-    if user is None or not verify_password(password, user.hashed_password):
+    if user is None:
+        # Même durée de calcul que pour un vrai compte : l'attaquant ne peut pas « chronométrer »
+        # la réponse pour savoir si l'e-mail existe (énumération de comptes).
+        verify_password(password, _get_dummy_hash())
         return None
+    if not verify_password(password, user.hashed_password):
+        return None
+    # Mise à jour transparente du coût du hachage (le mot de passe est connu à cet instant)
+    if password_hash_needs_update(user.hashed_password):
+        user.hashed_password = hash_password(password)
+        db.commit()
     return user
 
 

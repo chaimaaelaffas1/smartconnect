@@ -11,9 +11,12 @@ from pydantic import (
     EmailStr,
     Field,
     StringConstraints,
+    model_validator,
 )
 
 from app.core.constants import Role
+from app.core.password_policy import check_password_policy
+
 
 PHONE_PATTERN = r"^\+?[0-9 ]{8,20}$"
 
@@ -48,6 +51,14 @@ class UserCreate(BaseModel):
     password: PasswordStr
     full_name: FullName
     phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+
+    @model_validator(mode="after")
+    def password_must_not_be_guessable(self) -> "UserCreate":
+        """Contrôle croisé : le mot de passe ne doit pas contenir l'e-mail ni le nom."""
+        check_password_policy(
+            self.password, email=str(self.email), full_name=self.full_name
+        )
+        return self
 
 
 class UserAdminCreate(UserCreate):

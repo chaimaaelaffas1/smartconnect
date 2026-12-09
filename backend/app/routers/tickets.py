@@ -18,11 +18,20 @@ from app.schemas.ticket import (
 from app.services import ticket_service
 from app.services.pagination import page_response
 
+
+from fastapi import APIRouter, Depends, Query
+
+from app.core.rate_limit import TICKET_USER_LIMITER, limit_by_user
+
 router = APIRouter(prefix="/tickets", tags=["Tickets"])
 
 
 @router.post(
-    "", response_model=TicketRead, status_code=201, summary="Créer une réclamation"
+    "",
+    response_model=TicketRead,
+    status_code=201,
+    summary="Créer une réclamation",
+    dependencies=[Depends(limit_by_user("tickets", TICKET_USER_LIMITER))],
 )
 def create_ticket(payload: TicketCreate, user: ClientUser, db: DbSession):
     """Crée un ticket. La **catégorie** et la **priorité** sont déterminées automatiquement."""

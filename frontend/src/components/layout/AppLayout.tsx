@@ -69,8 +69,7 @@ export function AppLayout() {
         </nav>
 
         <div className="border-t border-gray-200 p-4 text-xs text-gray-400">
-          Projet PFE — les données de consommation et de facturation sont
-          simulées.
+          les données de consommation et de facturation sont simulées.
         </div>
       </aside>
 

@@ -11,11 +11,19 @@ from app.schemas.chat import (
 )
 from app.services import chat_service
 
+from fastapi import APIRouter, Depends, Response
+
+from app.core.rate_limit import CHAT_USER_LIMITER, limit_by_user
+
+
 router = APIRouter(prefix="/chat", tags=["Chatbot"])
 
 
 @router.post(
-    "", response_model=ChatResponse, summary="Poser une question à l'assistant"
+    "",
+    response_model=ChatResponse,
+    summary="Poser une question à l'assistant",
+    dependencies=[Depends(limit_by_user("chat", CHAT_USER_LIMITER))],
 )
 def chat(payload: ChatRequest, user: ClientUser, db: DbSession):
     """

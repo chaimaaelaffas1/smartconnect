@@ -58,7 +58,7 @@ def _request_id(request: Request) -> str:
     return getattr(request.state, "request_id", "inconnue")
 
 
-def _cors_headers(request: Request) -> dict[str, str]:
+def cors_headers(request: Request) -> dict[str, str]:
     """En-têtes CORS pour les réponses produites HORS de CORSMiddleware (erreurs 500)."""
     origin = request.headers.get("origin")
     if origin and origin in settings.cors_origins_list:
@@ -103,8 +103,12 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(AppError)
     async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
-        # Erreurs métier levées par les services (404, 409, 403, 400)
-        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+        # Erreurs métier levées par les services (401, 403, 404, 409, 429...)
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail},
+            headers=exc.headers,
+        )
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(
@@ -144,5 +148,5 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=500,
             content={"detail": f"Erreur interne du serveur. Référence : {request_id}"},
-            headers={"X-Request-ID": request_id, **_cors_headers(request)},
+            headers={"X-Request-ID": request_id, **cors_headers(request)},
         )

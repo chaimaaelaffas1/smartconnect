@@ -16,11 +16,22 @@ REFRESH_TOKEN = "refresh"
 # Mots de passe
 # ----------------------------------------------------------------------------
 def hash_password(password: str) -> str:
-    """Retourne l'empreinte bcrypt (avec sel) d'un mot de passe."""
+    """Retourne l'empreinte bcrypt (avec sel) d'un mot de passe. Le coût vient de BCRYPT_ROUNDS."""
     password_bytes = password.encode("utf-8")
     if len(password_bytes) > 72:
         raise ValueError("Mot de passe trop long (72 octets maximum).")
-    return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
+    return bcrypt.hashpw(
+        password_bytes, bcrypt.gensalt(rounds=settings.bcrypt_rounds)
+    ).decode("utf-8")
+
+
+def password_hash_needs_update(hashed_password: str) -> bool:
+    """Vrai si l'empreinte a été calculée avec un coût inférieur à BCRYPT_ROUNDS (ex. "$2b$10$...")."""
+    try:
+        cost = int(hashed_password.split("$")[2])
+    except (IndexError, ValueError):
+        return False
+    return cost < settings.bcrypt_rounds
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
