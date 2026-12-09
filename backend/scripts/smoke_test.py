@@ -16,6 +16,11 @@ import uuid
 
 import httpx
 
+REFRESH_COOKIE = (
+    "smartconnect_refresh"  # nom du cookie de rafraîchissement (REFRESH_COOKIE_NAME)
+)
+
+
 passed = 0
 failed = 0
 
@@ -38,7 +43,7 @@ def check(name: str, condition: bool, info: str = "") -> None:
 def login(
     client: httpx.Client, email: str, password: str
 ) -> tuple[dict[str, str], dict]:
-    """Se connecte (formulaire) et retourne (en-têtes d'autorisation, jetons)."""
+    """Se connecte (formulaire) et retourne (en-têtes d'autorisation, {jeton d'accès, valeur du cookie})."""
     response = client.post(
         "/api/v1/auth/login", data={"username": email, "password": password}
     )
@@ -47,8 +52,13 @@ def login(
             f"Connexion impossible pour {email} (HTTP {response.status_code}). "
             "Les seeds ont-ils été exécutés ?"
         )
-    tokens = response.json()
-    return {"Authorization": f"Bearer {tokens['access_token']}"}, tokens
+    access_token = response.json()["access_token"]
+    refresh_cookie = client.cookies.get(REFRESH_COOKIE)
+    client.cookies.clear()  # chaque rôle utilise SON jeton d'accès : le client ne garde aucun cookie
+    return {"Authorization": f"Bearer {access_token}"}, {
+        "access_token": access_token,
+        "refresh_cookie": refresh_cookie,
+    }
 
 
 def current_user_id(client: httpx.Client, headers: dict[str, str]) -> int:
@@ -134,7 +144,7 @@ def run(client: httpx.Client) -> None:
     email = f"smoke_{uuid.uuid4().hex[:8]}@example.com"
     payload = {
         "email": email,
-        "password": "MotDePasse123",
+        "password": "Vert-Citron-2027x",
         "full_name": "Test Intégration",
         "phone": "0611223344",
         "role": "admin",  # tentative d'élévation de privilèges
@@ -148,24 +158,23 @@ def run(client: httpx.Client) -> None:
     check("e-mail déjà utilisé -> 409", r.status_code == 409)
 
     # ------------------------------------------------------------------
-    section("5. Jetons")
+    section("5. Jetons et sessions")
+    cookie_header = {"Cookie": f"{REFRESH_COOKIE}={client1_tokens['refresh_cookie']}"}
     r = client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": client1_tokens["refresh_token"]}
+        "/api/v1/auth/refresh", headers={**cookie_header, "X-CSRF-Protection": "1"}
     )
-    check("refresh avec un refresh token -> 200", r.status_code == 200)
+    check("refresh avec le cookie -> 200", r.status_code == 200, r.text)
     if r.status_code == 200:
         new_headers = {"Authorization": f"Bearer {r.json()['access_token']}"}
         check(
             "le nouveau jeton d'accès fonctionne",
             client.get("/api/v1/auth/me", headers=new_headers).status_code == 200,
         )
-    r = client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": client1_tokens["access_token"]}
-    )
-    check("un jeton d'accès utilisé comme refresh -> 401", r.status_code == 401)
+    r = client.post("/api/v1/auth/refresh", headers=cookie_header)
+    check("refresh sans l'en-tête de protection -> 403", r.status_code == 403)
     r = client.get(
         "/api/v1/auth/me",
-        headers={"Authorization": f"Bearer {client1_tokens['refresh_token']}"},
+        headers={"Authorization": f"Bearer {client1_tokens['refresh_cookie']}"},
     )
     check("un refresh token utilisé comme jeton d'accès -> 401", r.status_code == 401)
 

@@ -9,6 +9,7 @@ import { Input } from "../components/ui/Input";
 import { useAuth } from "../hooks/useAuth";
 import { getErrorMessage } from "../utils/errors";
 import { validateEmail } from "../utils/validators";
+import { FullPageSpinner } from "../components/ui/Spinner";
 
 // Comptes de DÉMONSTRATION (créés par le seed).
 // Affichés uniquement en mode développement (npm run dev), jamais dans la version de production.
@@ -23,7 +24,7 @@ const DEMO_ACCOUNTS = [
 ];
 
 export function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, loading, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   // Page demandée avant la redirection vers /login (voir ProtectedRoute)
@@ -37,6 +38,8 @@ export function LoginPage() {
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  
+  if (loading) return <FullPageSpinner />; // restauration de session en cours (cookie)
 
   // Déjà connecté : inutile d'afficher le formulaire
   if (user) return <Navigate to={from} replace />;

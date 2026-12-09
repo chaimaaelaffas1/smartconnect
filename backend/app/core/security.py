@@ -1,6 +1,8 @@
-"""Hachage des mots de passe (bcrypt) et gestion des jetons JWT (PyJWT)."""
+"""Hachage des mots de passe (bcrypt) et jetons JWT (PyJWT)."""
 
-from datetime import timedelta
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 
 import bcrypt
 import jwt
@@ -10,6 +12,15 @@ from app.core.utils import utcnow
 
 ACCESS_TOKEN = "access"
 REFRESH_TOKEN = "refresh"
+
+
+@dataclass(frozen=True)
+class TokenData:
+    """Contenu vérifié d'un jeton."""
+
+    user_id: int
+    jti: str | None  # identifiant unique (jetons de rafraîchissement)
+    token_version: int | None  # version de session (jetons d'accès)
 
 
 # ----------------------------------------------------------------------------
@@ -25,6 +36,16 @@ def hash_password(password: str) -> str:
     ).decode("utf-8")
 
 
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    """Vérifie un mot de passe saisi contre une empreinte stockée."""
+    try:
+        return bcrypt.checkpw(
+            plain_password.encode("utf-8"), hashed_password.encode("utf-8")
+        )
+    except ValueError:
+        return False
+
+
 def password_hash_needs_update(hashed_password: str) -> bool:
     """Vrai si l'empreinte a été calculée avec un coût inférieur à BCRYPT_ROUNDS (ex. "$2b$10$...")."""
     try:
@@ -34,58 +55,71 @@ def password_hash_needs_update(hashed_password: str) -> bool:
     return cost < settings.bcrypt_rounds
 
 
-def verify_password(plain_password: str, hashed_password: str) -> bool:
-    """Vérifie un mot de passe saisi contre une empreinte stockée."""
-    try:
-        return bcrypt.checkpw(
-            plain_password.encode("utf-8"), hashed_password.encode("utf-8")
-        )
-    except ValueError:
-        # Empreinte invalide ou mot de passe trop long : on répond simplement "faux".
-        return False
-
-
 # ----------------------------------------------------------------------------
 # Jetons JWT
 # ----------------------------------------------------------------------------
-def _create_token(user_id: int, token_type: str, expires_delta: timedelta) -> str:
+def create_access_token(user_id: int, token_version: int) -> str:
+    """Jeton d'accès (courte durée). `tv` = version de session de l'utilisateur au moment de l'émission."""
     now = utcnow()
     payload = {
-        "sub": str(user_id),  # la norme impose que "sub" soit une chaîne
-        "type": token_type,  # empêche d'utiliser un refresh token comme access token
+        "sub": str(user_id),
+        "type": ACCESS_TOKEN,
+        "tv": token_version,
         "iat": now,
-        "exp": now + expires_delta,
+        "exp": now + timedelta(minutes=settings.access_token_expire_minutes),
     }
     return jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm)
 
 
-def create_access_token(user_id: int) -> str:
-    return _create_token(
-        user_id, ACCESS_TOKEN, timedelta(minutes=settings.access_token_expire_minutes)
+def create_refresh_token(user_id: int) -> tuple[str, str, datetime]:
+    """Jeton de rafraîchissement. Retourne (jeton JWT, jti, date d'expiration)."""
+    now = utcnow()
+    expires_at = now + timedelta(days=settings.refresh_token_expire_days)
+    jti = uuid.uuid4().hex  # 32 caractères hexadécimaux, imprévisibles
+    payload = {
+        "sub": str(user_id),
+        "type": REFRESH_TOKEN,
+        "jti": jti,
+        "iat": now,
+        "exp": expires_at,
+    }
+    return (
+        jwt.encode(payload, settings.secret_key, algorithm=settings.algorithm),
+        jti,
+        expires_at,
     )
 
 
-def create_refresh_token(user_id: int) -> str:
-    return _create_token(
-        user_id, REFRESH_TOKEN, timedelta(days=settings.refresh_token_expire_days)
-    )
-
-
-def decode_token(token: str, expected_type: str) -> int | None:
+def decode_token(token: str, expected_type: str) -> TokenData | None:
     """
-    Vérifie la signature, l'expiration et le type du jeton.
-    Retourne l'id de l'utilisateur, ou None si le jeton est invalide.
+    Vérifie la signature, l'expiration, la présence des champs obligatoires et le type du jeton.
+    Retourne None si le jeton est invalide sous quelque forme que ce soit.
     """
     try:
         payload = jwt.decode(
-            token, settings.secret_key, algorithms=[settings.algorithm]
+            token,
+            settings.secret_key,
+            algorithms=[
+                settings.algorithm
+            ],  # liste FERMÉE : refuse "none" et les autres algorithmes
+            options={
+                "require": ["exp", "sub", "type"]
+            },  # un jeton sans expiration est refusé
         )
-    except jwt.PyJWTError:  # signature invalide, jeton expiré, format incorrect...
+    except jwt.PyJWTError:
         return None
 
     if payload.get("type") != expected_type:
         return None
     try:
-        return int(payload["sub"])
+        user_id = int(payload["sub"])
     except (KeyError, TypeError, ValueError):
         return None
+
+    version = payload.get("tv")
+    jti = payload.get("jti")
+    return TokenData(
+        user_id=user_id,
+        jti=str(jti) if jti else None,
+        token_version=version if isinstance(version, int) else None,
+    )

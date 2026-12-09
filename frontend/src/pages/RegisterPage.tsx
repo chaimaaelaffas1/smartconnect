@@ -16,7 +16,7 @@ import {
   validatePassword,
   validatePhone,
 } from "../utils/validators";
-
+import { FullPageSpinner } from "../components/ui/Spinner";
 interface FormErrors {
   fullName?: string;
   email?: string;
@@ -26,7 +26,7 @@ interface FormErrors {
 }
 
 export function RegisterPage() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const { notify } = useToast();
   const navigate = useNavigate();
 
@@ -38,6 +38,9 @@ export function RegisterPage() {
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  if (loading) return <FullPageSpinner />; // restauration de session en cours (cookie)
+
 
   if (user) return <Navigate to="/app/dashboard" replace />;
 

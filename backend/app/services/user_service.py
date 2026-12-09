@@ -11,6 +11,9 @@ from app.models import User
 from app.schemas.user import UserAdminUpdate, UserUpdateMe
 from app.services.pagination import Pagination, paginate
 
+from app.core.security_log import security_log
+from app.services import session_service
+
 
 def normalize_email(email: str) -> str:
     """Les e-mails sont stockés en minuscules pour éviter les doublons (Sara@x.com / sara@x.com)."""
@@ -99,6 +102,7 @@ def change_password(
     db: Session, user: User, current_password: str, new_password: str
 ) -> None:
     if not verify_password(current_password, user.hashed_password):
+        security_log("password_change_refused", level="warning", user_id=user.id)
         raise BusinessRuleError("Le mot de passe actuel est incorrect.")
     if current_password == new_password:
         raise BusinessRuleError(
@@ -106,6 +110,9 @@ def change_password(
         )
     user.hashed_password = hash_password(new_password)
     db.commit()
+    # Toutes les sessions (jetons de rafraîchissement ET d'accès) sont coupées : un éventuel intrus est expulsé
+    session_service.revoke_all_sessions(db, user)
+    security_log("password_changed", user_id=user.id)
 
 
 def list_users(
@@ -149,5 +156,15 @@ def admin_update_user(
         # "role" est une énumération : on stocke sa valeur texte
         setattr(user, field, value.value if isinstance(value, Role) else value)
     db.commit()
+
+    # Traçabilité (qui a changé quoi) et effet immédiat d'une désactivation
+    security_log(
+        "user_updated_by_admin", level="warning", admin_id=acting_admin.id, user_id=user.id,
+        changed=",".join(sorted(changes)),
+    )
+    if changes.get("is_active") is False:
+        session_service.revoke_all_sessions(db, user)  # le compte désactivé perd ses sessions tout de suite
+
     db.refresh(user)
     return user
+

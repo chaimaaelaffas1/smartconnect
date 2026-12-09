@@ -1,33 +1,16 @@
-// Stockage des jetons dans le navigateur (localStorage).
+// Le jeton d'accès vit UNIQUEMENT en mémoire (variable de ce module).
+// Il n'est jamais écrit dans localStorage ni sessionStorage : un script qui lirait le stockage du
+// navigateur n'y trouverait rien. Il disparaît au rechargement de la page : la session est alors
+// restaurée silencieusement grâce au cookie HttpOnly de rafraîchissement (voir AuthProvider).
 
-const ACCESS_KEY = "smartconnect_access_token";
-const REFRESH_KEY = "smartconnect_refresh_token";
-
-function read(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null; // stockage indisponible (navigation privée stricte...)
-  }
-}
+let accessToken: string | null = null;
 
 export const tokenStorage = {
-  getAccess: (): string | null => read(ACCESS_KEY),
-  getRefresh: (): string | null => read(REFRESH_KEY),
-  save(accessToken: string, refreshToken: string): void {
-    try {
-      window.localStorage.setItem(ACCESS_KEY, accessToken);
-      window.localStorage.setItem(REFRESH_KEY, refreshToken);
-    } catch {
-      /* ignoré : l'utilisateur devra se reconnecter à chaque visite */
-    }
+  getAccess: (): string | null => accessToken,
+  setAccess(token: string | null): void {
+    accessToken = token;
   },
   clear(): void {
-    try {
-      window.localStorage.removeItem(ACCESS_KEY);
-      window.localStorage.removeItem(REFRESH_KEY);
-    } catch {
-      /* ignoré */
-    }
+    accessToken = null;
   },
 };

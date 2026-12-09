@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Query
+from fastapi import Depends, Header, HTTPException, Query
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,9 @@ from app.core.security import ACCESS_TOKEN, decode_token
 from app.db.session import get_db
 from app.models import User
 from app.services.pagination import Pagination
+
+from app.core.exceptions import ForbiddenError
+
 
 # Indique à Swagger où se trouve la route de connexion (bouton "Authorize").
 # auto_error=False : si le jeton est absent, on n'échoue pas ici, on le fait nous-mêmes
@@ -38,12 +41,15 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    user_id = decode_token(token, ACCESS_TOKEN)
-    if user_id is None:
+    data = decode_token(token, ACCESS_TOKEN)
+    if data is None:
         raise invalid_token
 
-    user = db.get(User, user_id)
+    user = db.get(User, data.user_id)
     if user is None:
+        raise invalid_token
+    # Jeton émis avant une déconnexion globale / un changement de mot de passe : refusé immédiatement
+    if data.token_version != user.token_version:
         raise invalid_token
     if not user.is_active:
         raise HTTPException(status_code=403, detail="Ce compte est désactivé.")
@@ -84,3 +90,15 @@ def get_pagination(
 
 
 PaginationDep = Annotated[Pagination, Depends(get_pagination)]
+
+
+def require_csrf_header(
+    x_csrf_protection: Annotated[str | None, Header()] = None,
+) -> None:
+    """
+    Protection CSRF des routes qui utilisent le COOKIE (rafraîchissement, déconnexion).
+    Un en-tête personnalisé ne peut pas être envoyé par un site tiers sans pré-vérification CORS,
+    que notre configuration refuse pour les origines non autorisées.
+    """
+    if x_csrf_protection != "1":
+        raise ForbiddenError("Requête refusée : en-tête de protection manquant.")

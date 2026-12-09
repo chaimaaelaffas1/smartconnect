@@ -40,11 +40,12 @@ export interface User {
   created_at: string;
 }
 
-export interface TokenPair {
+/** Réponse de /auth/login et /auth/refresh : le jeton de rafraîchissement est dans un cookie HttpOnly. */
+export interface AccessToken {
   access_token: string;
-  refresh_token: string;
   token_type: string;
 }
+
 
 export interface RegisterPayload {
   email: string;

@@ -20,7 +20,7 @@ import {
 } from "../utils/validators";
 
 export function ProfilePage() {
-  const { user, setUser } = useAuth();
+  const { user, setUser, logout } = useAuth();
   const { notify } = useToast();
 
   // --- Formulaire « informations personnelles » ---
@@ -90,10 +90,13 @@ export function ProfilePage() {
     setSavingPassword(true);
     try {
       await changePassword(currentPassword, newPassword);
-      notify("success", "Mot de passe modifié.");
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
+
+      notify(
+        "success",
+        "Mot de passe modifié. Reconnectez-vous avec le nouveau mot de passe.",
+      );
+
+      logout(); // Le serveur a révoqué toutes les sessions.
     } catch (error) {
       setPasswordError(getErrorMessage(error));
     } finally {
