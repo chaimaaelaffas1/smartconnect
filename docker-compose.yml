@@ -1,0 +1,90 @@
+# SmartConnect : lancement complet avec  docker compose up --build
+# Les valeurs viennent du fichier .env (copie de .env.example).
+name: smartconnect
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smartconnect_db}
+      POSTGRES_USER: ${POSTGRES_USER:-smartconnect_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définis POSTGRES_PASSWORD dans le fichier .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Aucun port publié : seule l'application (réseau interne Docker) peut joindre la base
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-smartconnect_user}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-smartconnect_db}
+      SECRET_KEY: ${SECRET_KEY:?Définis SECRET_KEY dans le fichier .env}
+      APP_ENV: development            # "production" exige HTTPS (voir la section Production)
+      DOCS_ENABLED: "true"            # Swagger sur /docs
+      COOKIE_SECURE: "false"          # HTTP en local
+      HSTS_ENABLED: "false"
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-8080}
+      TRUST_PROXY_HEADERS: "true"     # le backend est derrière nginx (qui réécrit X-Forwarded-For)
+      RAG_MODE: embeddings
+      LLM_MODE: ${LLM_MODE:-extractive}
+      OLLAMA_BASE_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - backend_data:/app/backend/data   # index de recherche (Chroma)
+    # Aucun port publié : tout passe par nginx (service web)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 120s   # migrations + données de démonstration + index au premier démarrage
+
+  web:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Optionnel : vrai modèle de langage local.  docker compose --profile llm up -d
+  ollama:
+    profiles: ["llm"]
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_data:/root/.ollama
+
+volumes:
+  pgdata:
+  backend_data:
+  ollama_data:

@@ -1,0 +1,6 @@
+# Évite que Windows convertisse les scripts Linux en CRLF (ils ne démarreraient plus dans Docker)
+* text=auto
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.conf text eol=lf
+*.yml text eol=lf

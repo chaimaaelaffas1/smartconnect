@@ -1,10 +1,14 @@
 import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react"; // ← garde l'import présent dans TON fichier
+import react from "@vitejs/plugin-react";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  // Origine de l'API (ex. http://localhost:8000), déduite de VITE_API_BASE_URL
-  const apiOrigin = new URL(env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1").origin;
+  // Origine de l'API, déduite de VITE_API_BASE_URL.
+  // Accepte une URL absolue (http://localhost:8000/api/v1) OU relative (/api/v1, même origine via nginx).
+  const apiOrigin = new URL(
+    env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1",
+    "http://localhost",
+  ).origin;
 
   const contentSecurityPolicy = [
     "default-src 'self'",

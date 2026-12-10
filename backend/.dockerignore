@@ -1,0 +1,26 @@
+# Secrets: never copy into an image
+.env
+.env.*
+!.env.example
+
+# Python / local environments
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local runtime data: it lives in Docker volumes instead
+data/
+
+# Local model binary: the image trains its own
+models_store/*.joblib
+
+# Editor / OS / git
+.git/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,4 @@
+# Outils de développement et de test (PAS installés dans l'image de production)
+-r requirements.txt
+pytest
+pytest-cov
