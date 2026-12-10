@@ -9,6 +9,7 @@ export function safeRedirect(target: unknown, fallback = "/app/dashboard"): stri
   const looksUnsafe =
     target.startsWith("//") ||                  // URL « sans schéma » : //evil.example
     target.includes("\\") ||                    // /\evil.example est interprété comme //evil.example
+    // eslint-disable-next-line no-control-regex -- intentionnel : on rejette justement les caractères de contrôle
     /[\u0000-\u001f]/.test(target) ||           // caractères de contrôle
     /^[a-z][a-z0-9+.-]*:/i.test(target);        // http:, https:, javascript:, data:...
 
