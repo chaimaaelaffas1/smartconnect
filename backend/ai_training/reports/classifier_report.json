@@ -2,7 +2,8 @@
   "engine": "ml",
   "model_key": "wordchar_svm",
   "model_name": "TF-IDF mots+caractères + SVM linéaire calibré",
-  "trained_at": "2026-12-02T20:21:17+00:00",
+  "trained_at": "2026-12-10T00:32:48+00:00",
+  "model_sha256": "96d875fdacd2c27e867ff8df42a928148e668afed26a7f1f91182736e029d8f0",
   "labels": [
     "billing",
     "customer_service",

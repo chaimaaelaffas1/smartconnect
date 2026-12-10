@@ -326,6 +326,7 @@ def main() -> None:
         "model_key": chosen_key,
         "model_name": chosen_name,
         "trained_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "model_sha256": sha256_of(model_path),
         "labels": list(model.classes_),
         "confidence_threshold": CONFIDENCE_THRESHOLD,
         "review_threshold": REVIEW_THRESHOLD,

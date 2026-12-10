@@ -18,6 +18,9 @@ import joblib
 
 from app.core.config import settings
 from app.core.constants import TicketCategory
+import hashlib
+import hmac
+from app.core.security_log import security_log
 
 logger = logging.getLogger("smartconnect.classifier")
 
@@ -171,8 +174,18 @@ _model: Any = None
 _load_attempted = False
 
 
+def _expected_model_hash() -> str | None:
+    """Empreinte SHA-256 attendue, enregistrée à l'entraînement dans classifier.meta.json."""
+    try:
+        meta = json.loads(settings.classifier_meta_file.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    value = meta.get("model_sha256")
+    return str(value) if value else None
+
+
 def _load_model() -> Any:
-    """Charge le modèle UNE fois (au premier appel). Retourne None s'il est indisponible."""
+    """Charge le modèle UNE fois (au premier appel), après vérification de son intégrité."""
     global _model, _load_attempted
     with _model_lock:
         if _load_attempted:
@@ -187,9 +200,24 @@ def _load_model() -> Any:
                 path,
             )
             return None
+
+        # --- Intégrité : vérifiée AVANT de désérialiser (joblib/pickle peut exécuter du code) ---
+        expected = _expected_model_hash()
+        if expected is None:
+            logger.warning(
+                "Aucune empreinte attendue pour le modèle : intégrité NON vérifiée. Ré-entraîne-le."
+            )
+        else:
+            actual = hashlib.sha256(path.read_bytes()).hexdigest()
+            if not hmac.compare_digest(expected, actual):
+                security_log("model_integrity_failure", level="error", file=path.name)
+                logger.error(
+                    "Empreinte du modèle incorrecte (fichier altéré ?) : repli sur les règles."
+                )
+                return None
+
         try:
             model = joblib.load(path)
-            # Sécurité : le modèle ne doit prédire que des catégories connues de l'application
             unknown = {str(c) for c in model.classes_} - {
                 c.value for c in TicketCategory
             }
