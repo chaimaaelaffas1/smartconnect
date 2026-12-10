@@ -14,6 +14,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import settings
 from app.core.exceptions import AppError
 
+from app.core.security_headers import security_headers_for
+
 logger = logging.getLogger("smartconnect")
 
 # Messages français pour les statuts HTTP standards dont le texte par défaut est en anglais
@@ -148,5 +150,10 @@ def register_exception_handlers(app: FastAPI) -> None:
         return JSONResponse(
             status_code=500,
             content={"detail": f"Erreur interne du serveur. Référence : {request_id}"},
-            headers={"X-Request-ID": request_id, **cors_headers(request)},
+                        headers={
+                "X-Request-ID": request_id,
+                **cors_headers(request),
+                **security_headers_for(request.url.path),
+            },
+
         )

@@ -11,6 +11,8 @@ import { getErrorMessage } from "../utils/errors";
 import { validateEmail } from "../utils/validators";
 import { FullPageSpinner } from "../components/ui/Spinner";
 
+import { safeRedirect } from "../utils/redirect";
+
 // Comptes de DÉMONSTRATION (créés par le seed).
 // Affichés uniquement en mode développement (npm run dev), jamais dans la version de production.
 const DEMO_ACCOUNTS = [
@@ -28,8 +30,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   // Page demandée avant la redirection vers /login (voir ProtectedRoute)
-  const from =
-    (location.state as { from?: string } | null)?.from ?? "/app/dashboard";
+  const from = safeRedirect((location.state as { from?: string } | null)?.from);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -38,7 +39,7 @@ export function LoginPage() {
   );
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  
+
   if (loading) return <FullPageSpinner />; // restauration de session en cours (cookie)
 
   // Déjà connecté : inutile d'afficher le formulaire
